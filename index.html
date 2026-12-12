@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planning ménage</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f5f5;color:#222}
+header{background:#333;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}
+.maj{font-size:12px;color:#bbb;margin-top:4px}
+nav{display:flex;gap:8px;margin-top:10px}
+nav a{color:#fff;text-decoration:none;padding:6px 16px;border-radius:16px;background:#555;font-size:14px}
+nav a.on{background:#fff;color:#333;font-weight:600}
+main{padding:12px;max-width:1200px;margin:auto}
+label{font-size:14px;color:#555}
+select{font-size:16px;padding:6px 10px;border-radius:6px;margin:6px 0 14px;width:100%;max-width:320px}
+.carte{background:#fff;border-radius:8px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.carte .t{padding:8px 12px;color:#fff;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.carte .c{padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.c>:nth-child(odd){color:#666}
+.vide{color:#777;font-style:italic}
+.cal{overflow-x:auto;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+table{border-collapse:collapse;font-size:12px}
+th,td{border-left:1px solid #e0e0e0;min-width:36px;height:34px;padding:0;text-align:center;white-space:nowrap;position:relative}
+th{font-weight:normal;color:#555;padding:2px 0;border-bottom:1px solid #ddd}
+th b{color:#222;font-size:13px}
+.mois{font-weight:600;color:#222;text-transform:capitalize}
+.app{position:sticky;left:0;z-index:2;min-width:105px;max-width:105px;color:#fff;font-weight:600;text-align:left;padding:0 6px;white-space:normal;border-bottom:2px solid #fff}
+th.app{background:#fff}
+.we{background:#f3f3f3}
+.lun{border-left:2px solid #808080}
+.lb{position:absolute;left:4px;top:10px;z-index:1;font-weight:600;color:#000;pointer-events:none}
+</style></head>
+<body>
+<header>
+  <h1>Planning ménage</h1>
+  <div class="maj" id="maj"></div>
+  <nav><a id="nPlanning" href="#planning">Planning</a><a id="nCal" href="#calendrier">Calendrier</a></nav>
+</header>
+<main>
+  <section id="pPlanning">
+    <label for="qui">Personne concernée</label><br>
+    <select id="qui"></select>
+    <div id="liste"></div>
+  </section>
+  <section id="pCal" hidden><div class="cal" id="grille"></div></section>
+</main>
+<script>
+let D;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'—';
+
+fetch('data.json?v='+Date.now()).then(r=>r.json()).then(j=>{D=j;init();})
+ .catch(()=>{$('main').innerHTML='<p class="vide">Données indisponibles pour le moment.</p>';});
+
+function init(){
+  $('#maj').textContent='Mis à jour le '+new Date(D.maj.replace(' ','T')).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+  const sel=$('#qui');D.prestataires.forEach(p=>sel.add(new Option(p,p)));
+  const q=new URLSearchParams(location.search).get('qui')||localStorage.getItem('qui');
+  if(q&&D.prestataires.includes(q))sel.value=q;
+  sel.onchange=()=>{localStorage.setItem('qui',sel.value);planning();};
+  window.onhashchange=route;route();
+}
+function route(){
+  const cal=location.hash==='#calendrier';
+  $('#pPlanning').hidden=cal;$('#pCal').hidden=!cal;
+  $('#nPlanning').classList.toggle('on',!cal);$('#nCal').classList.toggle('on',cal);
+  cal?calendrier():planning();
+}
+function planning(){
+  const s=$('#qui').value,t=isoD(new Date()),tous=/^tout le monde$/i.test(s);
+  const L=D.menages.filter(m=>m.date>=t&&(tous||m.qui===s||((s==='Hélo'||s==='Martin')&&m.qui==='Hélo & Martin')))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.a-b.a);
+  $('#liste').innerHTML=L.length?L.map(m=>{const ap=D.apparts[m.a];return `
+   <div class="carte"><div class="t" style="background:${ap.fonce}"><span>${esc(ap.nom)}</span><span>${esc(m.p)}</span></div>
+   <div class="c" style="background:${ap.tresclair}">
+    <span>Ménage</span><b>${fmt(m.date)}</b>
+    <span>Départ</span><span>${fmt(m.depart)}</span>
+    <span>Arrivée suivante</span><span>${fmt(m.arrivee)}</span>
+    <span>Voyageurs à venir</span><span>${esc(m.voyageurs)||'—'}</span>
+    <span>En charge</span><span>${esc(m.qui)}</span>
+    ${m.chambres?`<span>Chambres</span><span>${esc(m.chambres)}</span>`:''}
+   </div></div>`}).join(''):'<p class="vide">Aucun ménage à venir.</p>';
+}
+function calendrier(){
+  const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-1);
+  const J=[];for(let i=0;i<60;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);J.push(d);}
+  let h='<table><thead><tr><th class="app"></th>';
+  J.forEach((d,i)=>{const w=d.getDay();
+    h+=`<th class="${w==0||w==6?'we':''}${w==1?' lun':''}">${(i==0||d.getDate()==1)?'<div class="mois">'+d.toLocaleDateString('fr-FR',{month:'short'})+'</div>':''}${d.toLocaleDateString('fr-FR',{weekday:'short'})}<br><b>${d.getDate()}</b></th>`;});
+  h+='</tr></thead><tbody>';
+  D.apparts.forEach((ap,a)=>{
+    h+=`<tr><td class="app" style="background:${ap.fonce}">${esc(ap.nom.replace('Appartement ',''))}</td>`;
+    const S=D.sejours.filter(s=>s.a===a);
+    J.forEach((d,i)=>{const k=isoD(d),w=d.getDay(),s=S.find(s=>s.du<=k&&k<s.au);
+      const cls=(w==1?'lun ':'')+(!s&&(w==0||w==6)?'we':'');
+      const lb=s&&(s.du===k||i===0)?`<div class="lb">${esc(s.p)}</div>`:'';
+      h+=`<td class="${cls}" style="${s?'background:'+ap.clair:''}">${lb}</td>`;});
+    h+='</tr>';});
+  $('#grille').innerHTML=h+'</tbody></table>';
+}
+</script>
+</body></html>
