@@ -3,81 +3,138 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Planning ménage</title>
 <style>
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f5f5;color:#222}
-header{background:#333;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5}
+body{margin:0;font-family:"Aptos Narrow","Segoe UI",Calibri,system-ui,-apple-system,Roboto,sans-serif;background:#f5f5f5;color:#222}
+header{background:#333;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:10}
 header h1{margin:0;font-size:18px}
 .maj{font-size:12px;color:#bbb;margin-top:4px}
-nav{display:flex;gap:8px;margin-top:10px}
+nav{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 nav a{color:#fff;text-decoration:none;padding:6px 16px;border-radius:16px;background:#555;font-size:14px}
 nav a.on{background:#fff;color:#333;font-weight:600}
-main{padding:12px;max-width:1200px;margin:auto}
+main{padding:12px}
+.vide{color:#777;font-style:italic;padding:10px}
+.boite{overflow-x:auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+/* ---- Planning (format Excel) ---- */
+.titre{display:flex;align-items:center;gap:40px;background:#000;color:#fff;font-weight:700;padding:6px 8px;font-size:15px;min-width:760px}
+.titre select{font:inherit;font-weight:700;background:#000;color:#fff;border:1px solid #666;border-radius:4px;padding:3px 6px}
+.espace{height:14px;background:#fff;min-width:760px}
+table.pl{border-collapse:collapse;font-size:14px;min-width:760px;width:100%}
+table.pl th{background:#000;color:#fff;font-weight:700;text-align:left;padding:8px 6px;vertical-align:bottom;line-height:1.2}
+table.pl td{padding:3px 6px;height:22px;white-space:nowrap;border-bottom:1px solid #fff}
+table.pl td.n{text-align:right}
+table.pl td.d{text-align:right;font-weight:700}
+table.pl td.helo{color:#9A9FE6}
+table.pl th:first-child,table.pl td:first-child{position:sticky;left:0;z-index:1}
+table.pl th:first-child{z-index:2}
+
+/* ---- Planning détaillé (cartes) ---- */
 label{font-size:14px;color:#555}
-select{font-size:16px;padding:6px 10px;border-radius:6px;margin:6px 0 14px;width:100%;max-width:320px}
-.carte{background:#fff;border-radius:8px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#qui2{font-size:16px;padding:6px 10px;border-radius:6px;margin:6px 0 14px;width:100%;max-width:320px}
+.carte{background:#fff;border-radius:8px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);max-width:700px}
 .carte .t{padding:8px 12px;color:#fff;font-weight:600;display:flex;justify-content:space-between;gap:8px}
 .carte .c{padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
 .c>:nth-child(odd){color:#666}
-.vide{color:#777;font-style:italic}
-.cal{overflow-x:auto;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-table{border-collapse:collapse;font-size:12px}
-th,td{border-left:1px solid #e0e0e0;min-width:36px;height:34px;padding:0;text-align:center;white-space:nowrap;position:relative}
-th{font-weight:normal;color:#555;padding:2px 0;border-bottom:1px solid #ddd}
-th b{color:#222;font-size:13px}
+
+/* ---- Calendrier ---- */
+table.cl{border-collapse:collapse;font-size:12px}
+.cl th,.cl td{border-left:1px solid #e0e0e0;min-width:36px;height:30px;padding:0;text-align:center;white-space:nowrap;position:relative}
+.cl th{font-weight:normal;color:#555;padding:2px 0;border-bottom:1px solid #ddd;background:#fff}
+.cl th b{color:#222;font-size:13px}
 .mois{font-weight:600;color:#222;text-transform:capitalize}
-.app{position:sticky;left:0;z-index:2;min-width:105px;max-width:105px;color:#fff;font-weight:600;text-align:left;padding:0 6px;white-space:normal;border-bottom:2px solid #fff}
+.app{position:sticky;left:0;z-index:3;min-width:110px;max-width:110px;color:#fff;font-weight:600;text-align:left;padding:0 6px;white-space:normal;border-bottom:2px solid #fff}
 th.app{background:#fff}
+tr.sec td{height:22px;border-left:none;background:#fff;text-align:left;font-weight:700;color:#333;font-size:13px}
+tr.sec td.sect{position:sticky;left:0;z-index:3;padding:6px 6px 2px}
+tr.sep td{height:6px;border-left:none;background:#fff}
 .we{background:#f3f3f3}
 .lun{border-left:2px solid #808080}
-.lb{position:absolute;left:4px;top:10px;z-index:1;font-weight:600;color:#000;pointer-events:none}
+.deb{box-shadow:inset 2px 0 0 #fff}
+.lb{position:absolute;left:4px;top:8px;z-index:2;font-weight:600;color:#000;pointer-events:none}
 </style></head>
 <body>
 <header>
   <h1>Planning ménage</h1>
   <div class="maj" id="maj"></div>
-  <nav><a id="nPlanning" href="#planning">Planning</a><a id="nCal" href="#calendrier">Calendrier</a></nav>
+  <nav>
+    <a id="nPlanning" href="#planning">Planning</a>
+    <a id="nDetail" href="#detail">Planning détaillé</a>
+    <a id="nCal" href="#calendrier">Calendrier</a>
+  </nav>
 </header>
 <main>
   <section id="pPlanning">
-    <label for="qui">Personne concernée</label><br>
-    <select id="qui"></select>
-    <div id="liste"></div>
+    <div class="boite">
+      <div class="titre"><span>Planning Ménage</span><select id="qui" aria-label="Personne concernée"></select></div>
+      <div class="espace"></div>
+      <table class="pl">
+        <thead><tr>
+          <th>Appartement</th><th>Plateforme de réservation</th><th>Nombre de voyageurs à venir</th>
+          <th>Personne en charge du ménage</th><th>Date du ménage</th><th>Composition des chambres</th>
+        </tr></thead>
+        <tbody id="liste"></tbody>
+      </table>
+    </div>
   </section>
-  <section id="pCal" hidden><div class="cal" id="grille"></div></section>
+  <section id="pDetail" hidden>
+    <label for="qui2">Personne concernée</label><br>
+    <select id="qui2"></select>
+    <div id="cartes"></div>
+  </section>
+  <section id="pCal" hidden><div class="boite" id="grille"></div></section>
 </main>
 <script>
-let D;
+let D,QUI='';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const fmt=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'—';
+const fmtD=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long'}):'';
+const fmtL=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'—';
 
 fetch('data.json?v='+Date.now()).then(r=>r.json()).then(j=>{D=j;init();})
  .catch(()=>{$('main').innerHTML='<p class="vide">Données indisponibles pour le moment.</p>';});
 
 function init(){
   $('#maj').textContent='Mis à jour le '+new Date(D.maj.replace(' ','T')).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
-  const sel=$('#qui');D.prestataires.forEach(p=>sel.add(new Option(p,p)));
   const q=new URLSearchParams(location.search).get('qui')||localStorage.getItem('qui');
-  if(q&&D.prestataires.includes(q))sel.value=q;
-  sel.onchange=()=>{localStorage.setItem('qui',sel.value);planning();};
+  QUI=(q&&D.prestataires.includes(q))?q:D.prestataires[0];
+  for(const id of ['#qui','#qui2']){
+    const sel=$(id);D.prestataires.forEach(p=>sel.add(new Option(p,p)));sel.value=QUI;
+    sel.onchange=()=>{QUI=sel.value;localStorage.setItem('qui',QUI);$('#qui').value=QUI;$('#qui2').value=QUI;route();};
+  }
   window.onhashchange=route;route();
 }
 function route(){
-  const cal=location.hash==='#calendrier';
-  $('#pPlanning').hidden=cal;$('#pCal').hidden=!cal;
-  $('#nPlanning').classList.toggle('on',!cal);$('#nCal').classList.toggle('on',cal);
-  cal?calendrier():planning();
+  const h=location.hash,v=h==='#calendrier'?'cal':h==='#detail'?'detail':'planning';
+  $('#pPlanning').hidden=v!=='planning';$('#pDetail').hidden=v!=='detail';$('#pCal').hidden=v!=='cal';
+  $('#nPlanning').classList.toggle('on',v==='planning');$('#nDetail').classList.toggle('on',v==='detail');$('#nCal').classList.toggle('on',v==='cal');
+  if(v==='planning')planning();else if(v==='detail')detail();else calendrier();
+}
+function filtre(){
+  const t=isoD(new Date()),tous=/^tout le monde$/i.test(QUI);
+  return D.menages.filter(m=>m.date>=t&&(tous||m.qui===QUI||((QUI==='Hélo'||QUI==='Martin')&&m.qui==='Hélo & Martin')))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.a-b.a);
 }
 function planning(){
-  const s=$('#qui').value,t=isoD(new Date()),tous=/^tout le monde$/i.test(s);
-  const L=D.menages.filter(m=>m.date>=t&&(tous||m.qui===s||((s==='Hélo'||s==='Martin')&&m.qui==='Hélo & Martin')))
-    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.a-b.a);
-  $('#liste').innerHTML=L.length?L.map(m=>{const ap=D.apparts[m.a];return `
+  const L=filtre();
+  $('#liste').innerHTML=L.length?L.map(m=>{
+    const ap=D.apparts[m.a],c=`style="background:${ap.clair}"`,helo=/^hélo/i.test(m.qui)?' class="helo"':'';
+    return `<tr>
+      <td ${c}>${esc(ap.nom)}</td>
+      <td>${esc(m.p)}</td>
+      <td class="n" ${c}>${esc(m.voyageurs)}</td>
+      <td${helo}>${esc(m.qui)}</td>
+      <td class="d" ${c}>${fmtD(m.date)}</td>
+      <td ${m.chambres?c:''}>${esc(m.chambres)}</td>
+    </tr>`}).join(''):'<tr><td colspan="6" class="vide">Aucun ménage à venir.</td></tr>';
+}
+function detail(){
+  const L=filtre();
+  $('#cartes').innerHTML=L.length?L.map(m=>{const ap=D.apparts[m.a];return `
    <div class="carte"><div class="t" style="background:${ap.fonce}"><span>${esc(ap.nom)}</span><span>${esc(m.p)}</span></div>
    <div class="c" style="background:${ap.tresclair}">
-    <span>Ménage</span><b>${fmt(m.date)}</b>
-    <span>Départ</span><span>${fmt(m.depart)}</span>
-    <span>Arrivée suivante</span><span>${fmt(m.arrivee)}</span>
+    <span>Ménage</span><b>${fmtL(m.date)}</b>
+    <span>Départ</span><span>${fmtL(m.depart)}</span>
+    <span>Arrivée suivante</span><span>${fmtL(m.arrivee)}</span>
     <span>Voyageurs à venir</span><span>${esc(m.voyageurs)||'—'}</span>
     <span>En charge</span><span>${esc(m.qui)}</span>
     ${m.chambres?`<span>Chambres</span><span>${esc(m.chambres)}</span>`:''}
@@ -86,18 +143,31 @@ function planning(){
 function calendrier(){
   const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-1);
   const J=[];for(let i=0;i<60;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);J.push(d);}
-  let h='<table><thead><tr><th class="app"></th>';
+  let h='<table class="cl"><thead><tr><th class="app"></th>';
   J.forEach((d,i)=>{const w=d.getDay();
     h+=`<th class="${w==0||w==6?'we':''}${w==1?' lun':''}">${(i==0||d.getDate()==1)?'<div class="mois">'+d.toLocaleDateString('fr-FR',{month:'short'})+'</div>':''}${d.toLocaleDateString('fr-FR',{weekday:'short'})}<br><b>${d.getDate()}</b></th>`;});
   h+='</tr></thead><tbody>';
-  D.apparts.forEach((ap,a)=>{
-    h+=`<tr><td class="app" style="background:${ap.fonce}">${esc(ap.nom.replace('Appartement ',''))}</td>`;
-    const S=D.sejours.filter(s=>s.a===a);
-    J.forEach((d,i)=>{const k=isoD(d),w=d.getDay(),s=S.find(s=>s.du<=k&&k<s.au);
-      const cls=(w==1?'lun ':'')+(!s&&(w==0||w==6)?'we':'');
-      const lb=s&&(s.du===k||i===0)?`<div class="lb">${esc(s.p)}</div>`:'';
-      h+=`<td class="${cls}" style="${s?'background:'+ap.clair:''}">${lb}</td>`;});
-    h+='</tr>';});
+  const bloc=(titre,cellule)=>{
+    if(titre)h+=`<tr class="sec"><td class="sect">${titre}</td><td colspan="${J.length}"></td></tr>`;
+    D.apparts.forEach((ap,a)=>{
+      h+=`<tr><td class="app" style="background:${ap.fonce}">${esc(ap.nom.replace('Appartement ',''))}</td>`;
+      J.forEach((d,i)=>{
+        const k=isoD(d),w=d.getDay(),c=cellule(a,k,i);
+        const cls=(w==1?'lun ':'')+(!c&&(w==0||w==6)?'we ':'')+(c&&c.deb?'deb':'');
+        h+=`<td class="${cls}" style="${c?'background:'+ap.clair:''}">${c&&c.lb?`<div class="lb">${esc(c.lb)}</div>`:''}</td>`;
+      });
+      h+='</tr>';
+    });
+  };
+  bloc('Ménages',(a,k)=>{
+    const M=D.menages.filter(m=>m.a===a&&m.date===k);
+    return M.length?{lb:M.map(m=>m.qui).join(' / '),deb:true}:null;
+  });
+  h+=`<tr class="sep"><td colspan="${J.length+1}"></td></tr>`;
+  bloc('Plateformes',(a,k,i)=>{
+    const s=D.sejours.find(s=>s.a===a&&s.du<=k&&k<s.au);
+    return s?{lb:(s.du===k||i===0)?s.p:'',deb:s.du===k}:null;
+  });
   $('#grille').innerHTML=h+'</tbody></table>';
 }
 </script>
