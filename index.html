@@ -14,20 +14,23 @@ main{padding:8px}
 .vide{color:#777;font-style:italic;padding:10px}
 .boite{overflow-x:auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 
-/* ---- Planning (format Excel, compact) ---- */
-.titre{display:flex;align-items:center;gap:16px;background:#000;color:#fff;font-weight:700;padding:6px 8px;font-size:14px}
+/* ---- Planning (format Excel, une ligne par cellule) ---- */
+.titre{display:flex;align-items:center;gap:16px;background:#000;color:#fff;font-weight:700;padding:6px 8px;font-size:14px;position:sticky;left:0}
 .titre select{font:inherit;font-weight:700;background:#000;color:#fff;border:1px solid #666;border-radius:4px;padding:3px 6px;max-width:60%}
-.leg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:6px 8px;font-size:12px;background:#fff}
+.leg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:6px 8px;font-size:12px;background:#fff;position:sticky;left:0}
 .leg span{display:inline-flex;align-items:center;gap:4px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:2px}
-table.pl{border-collapse:collapse;font-size:13px;width:100%}
-table.pl th,table.pl td{text-align:left;vertical-align:middle;line-height:1.2;white-space:normal;padding:2px 5px}
-table.pl th{background:#000;color:#fff;font-weight:700;padding:6px 5px}
-table.pl td{height:22px;border-bottom:1px solid #fff}
-table.pl td.bande,table.pl th.bande{width:6px;min-width:6px;padding:0}
+table.pl{border-collapse:separate;border-spacing:0;font-size:13px;width:auto}
+table.pl th,table.pl td{text-align:left;vertical-align:middle;white-space:nowrap;padding:3px 8px}
+table.pl th{background:#000;color:#fff;font-weight:700;padding:6px 8px}
+table.pl td{height:22px;border-bottom:1px solid #fff;background:#fff}
+table.pl td.bande,table.pl th.bande{width:6px;min-width:6px;max-width:6px;padding:0}
 table.pl td.d{font-weight:700}
 table.pl td.helo{color:#9A9FE6}
-table.pl td.note{font-size:.92em;color:#444;min-width:90px}
+table.pl td.note{font-size:.92em;color:#444;min-width:120px}
+table.pl .fig{position:sticky;z-index:2}
+table.pl th.fig{z-index:3}
+table.pl .figfin{box-shadow:3px 0 4px -1px rgba(0,0,0,.18)}
 
 /* ---- Planning détaillé (cartes) ---- */
 label{font-size:14px;color:#555}
@@ -55,8 +58,8 @@ table.cl{border-collapse:separate;border-spacing:0;font-size:12px}
 
 /* ---- Téléphone ---- */
 @media (max-width:600px){
-  table.pl{font-size:11.5px}
-  table.pl th,table.pl td{padding:2px 3px}
+  table.pl{font-size:12px}
+  table.pl th,table.pl td{padding:3px 5px}
   .titre{font-size:13px}
   .cl th,.cl td{min-width:26px;height:26px}
   .cl,.cl th b{font-size:11px}
@@ -76,10 +79,10 @@ table.cl{border-collapse:separate;border-spacing:0;font-size:12px}
 </header>
 <main>
   <section id="pPlanning">
-    <div class="boite">
+    <div class="boite" id="boitePl">
       <div class="titre"><span>Planning Ménage</span><select id="qui" aria-label="Personne concernée"></select></div>
       <div class="leg" id="leg"></div>
-      <table class="pl">
+      <table class="pl" id="tabPl">
         <thead><tr>
           <th class="bande"></th><th>Plateforme</th><th>Voy.</th>
           <th>En charge</th><th>Ménage</th><th>Chambres</th><th>Notes</th>
@@ -143,6 +146,24 @@ function planning(){
       <td ${m.chambres?c:''}>${esc(m.chambres)}</td>
       <td class="note">${esc(m.notes)}</td>
     </tr>`}).join(''):'<tr><td colspan="7" class="vide">Aucun ménage à venir.</td></tr>';
+  figer();
+}
+/* Fige les colonnes jusqu'à "Chambres" (6 premières), en gardant ~30 % d'écran mobile */
+function figer(){
+  const t=$('#tabPl'),box=$('#boitePl');
+  t.querySelectorAll('.fig').forEach(e=>{e.classList.remove('fig','figfin');e.style.left='';});
+  const ths=[...t.querySelectorAll('thead th')];
+  const lefts=[];let x=0,n=0;const max=box.clientWidth*0.7;
+  for(let i=0;i<6;i++){
+    const w=ths[i].getBoundingClientRect().width;
+    if(i>1&&x+w>max)break;
+    lefts.push(x);x+=w;n=i+1;
+  }
+  t.querySelectorAll('tr').forEach(tr=>{
+    const cells=tr.children;if(cells.length<7)return;
+    for(let i=0;i<n;i++){cells[i].classList.add('fig');cells[i].style.left=lefts[i]+'px';}
+    cells[n-1].classList.add('figfin');
+  });
 }
 function detail(){
   const L=filtre();
