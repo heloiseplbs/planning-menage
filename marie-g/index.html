@@ -13,7 +13,6 @@ nav a.on{background:#fff;color:#333;font-weight:600}
 main{padding:8px}
 .vide{color:#777;font-style:italic;padding:10px}
 .boite{overflow-x:auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-
 /* ---- Planning ---- */
 .titre{display:flex;align-items:center;gap:16px;background:#000;color:#fff;font-weight:700;padding:6px 8px;font-size:14px;position:sticky;left:0}
 .leg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:6px 8px;font-size:12px;background:#fff;position:sticky;left:0}
@@ -29,7 +28,6 @@ table.pl td.note{font-size:.92em;color:#444;min-width:120px}
 table.pl .fig{position:sticky;z-index:2}
 table.pl th.fig{z-index:3}
 table.pl .figfin{box-shadow:3px 0 4px -1px rgba(0,0,0,.18)}
-
 /* ---- Calendrier ---- */
 table.cl{border-collapse:separate;border-spacing:0;font-size:12px}
 .cl th,.cl td{border-left:1px solid #e0e0e0;min-width:36px;height:30px;padding:0;text-align:center;white-space:nowrap;position:relative}
@@ -42,7 +40,6 @@ table.cl{border-collapse:separate;border-spacing:0;font-size:12px}
 .lun{border-left:2px solid #808080 !important}
 .deb{box-shadow:inset 2px 0 0 #fff}
 .lb{position:absolute;left:3px;top:8px;z-index:2;font-weight:600;color:#000;pointer-events:none}
-
 @media (max-width:600px){
   table.pl{font-size:12px}
   table.pl th,table.pl td{padding:3px 5px}
@@ -65,7 +62,7 @@ table.cl{border-collapse:separate;border-spacing:0;font-size:12px}
 <main>
   <section id="pPlanning">
     <div class="boite" id="boitePl">
-      <div class="titre"><span>Planning Ménage</span><span>Mme Piquot</span></div>
+      <div class="titre"><span>Planning Ménage</span><span>Marie-G</span></div>
       <div class="leg" id="leg"></div>
       <table class="pl" id="tabPl">
         <thead><tr>
@@ -79,7 +76,8 @@ table.cl{border-collapse:separate;border-spacing:0;font-size:12px}
   <section id="pCal" hidden><div class="boite" id="grille"></div></section>
 </main>
 <script>
-const QUI='Mme Piquot';
+const QUI='Marie-G';
+const NOMS=['marie-g','mme piquot']; // nouveau nom + ancien nom (transition)
 let D;
 const $=s=>document.querySelector(s);
 const mobile=()=>window.matchMedia('(max-width:600px)').matches;
@@ -87,73 +85,9 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmtD=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('fr-FR',mobile()?{weekday:'short',day:'2-digit',month:'short'}:{weekday:'long',day:'2-digit',month:'long'}):'';
 const court=n=>String(n).replace('Appartement ','');
-const estElle=m=>String(m.qui).trim().toLowerCase()===QUI.toLowerCase();
-
+const estElle=m=>NOMS.includes(String(m.qui).trim().toLowerCase());
 fetch('../data.json?v='+Date.now()).then(r=>r.json()).then(j=>{D=j;init();})
  .catch(()=>{$('main').innerHTML='<p class="vide">Données indisponibles pour le moment.</p>';});
-
 function init(){
   $('#maj').textContent='Mis à jour le '+new Date(D.maj.replace(' ','T')).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
-  $('#leg').innerHTML=D.apparts.map(ap=>`<span><i style="background:${ap.fonce}"></i>${esc(court(ap.nom))}</span>`).join('');
-  window.onhashchange=route;window.onresize=()=>route();route();
-}
-function route(){
-  const cal=location.hash==='#calendrier';
-  $('#pPlanning').hidden=cal;$('#pCal').hidden=!cal;
-  $('#nPlanning').classList.toggle('on',!cal);$('#nCal').classList.toggle('on',cal);
-  cal?calendrier():planning();
-}
-function planning(){
-  const t=isoD(new Date());
-  const L=D.menages.filter(m=>m.date>=t&&estElle(m))
-    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.a-b.a);
-  $('#liste').innerHTML=L.length?L.map(m=>{
-    const ap=D.apparts[m.a],c=`style="background:${ap.clair}"`;
-    return `<tr>
-      <td class="bande" style="background:${ap.fonce}" title="${esc(ap.nom)}"></td>
-      <td>${esc(m.p)}</td>
-      <td ${c}>${esc(m.voyageurs)}</td>
-      <td>${esc(m.qui)}</td>
-      <td class="d" ${c}>${fmtD(m.date)}</td>
-      <td ${m.chambres?c:''}>${esc(m.chambres)}</td>
-      <td class="note">${esc(m.notes)}</td>
-    </tr>`}).join(''):'<tr><td colspan="7" class="vide">Aucun ménage à venir.</td></tr>';
-  figer();
-}
-function figer(){
-  const t=$('#tabPl'),box=$('#boitePl');
-  t.querySelectorAll('.fig').forEach(e=>{e.classList.remove('fig','figfin');e.style.left='';});
-  const ths=[...t.querySelectorAll('thead th')];
-  const lefts=[];let x=0,n=0;const max=box.clientWidth*0.7;
-  for(let i=0;i<6;i++){
-    const w=ths[i].getBoundingClientRect().width;
-    if(i>1&&x+w>max)break;
-    lefts.push(x);x+=w;n=i+1;
-  }
-  t.querySelectorAll('tr').forEach(tr=>{
-    const cells=tr.children;if(cells.length<7)return;
-    for(let i=0;i<n;i++){cells[i].classList.add('fig');cells[i].style.left=lefts[i]+'px';}
-    cells[n-1].classList.add('figfin');
-  });
-}
-function calendrier(){
-  const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-1);
-  const J=[];for(let i=0;i<60;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);J.push(d);}
-  let h='<table class="cl"><thead><tr><th class="app"></th>';
-  J.forEach((d,i)=>{const w=d.getDay();
-    h+=`<th class="${w==0||w==6?'we':''}${w==1?' lun':''}">${(i==0||d.getDate()==1)?'<div class="mois">'+d.toLocaleDateString('fr-FR',{month:'short'})+'</div>':''}${d.toLocaleDateString('fr-FR',{weekday:'short'})}<br><b>${d.getDate()}</b></th>`;});
-  h+='</tr></thead><tbody>';
-  D.apparts.forEach((ap,a)=>{
-    h+=`<tr><td class="app" style="background:${ap.fonce}">${esc(court(ap.nom))}</td>`;
-    J.forEach(d=>{
-      const k=isoD(d),w=d.getDay();
-      const M=D.menages.filter(m=>m.a===a&&m.date===k&&estElle(m));
-      const cls=(w==1?'lun ':'')+(!M.length&&(w==0||w==6)?'we ':'')+(M.length?'deb':'');
-      h+=`<td class="${cls}" style="${M.length?'background:'+ap.clair:''}">${M.length?'<div class="lb">Ménage</div>':''}</td>`;
-    });
-    h+='</tr>';
-  });
-  $('#grille').innerHTML=h+'</tbody></table>';
-}
-</script>
-</body></html>
+  $('#leg').innerHTML=D.apparts.map(ap=>
