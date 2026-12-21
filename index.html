@@ -244,17 +244,17 @@ function tarifs(){
   if(!D.tarifs||!D.tarifs.length){box.innerHTML='<p class="vide">Les tarifs ne sont pas encore dans data.json.</p>';return;}
   if(!TF){
     const til=D.tarifs.find(t=>t.configs&&t.configs.length),max=Math.max(...D.tarifs.map(t=>t.cap||1));
-    TF={arr:isoD(new Date()),dep:'',n:3,voy:2,max,cfg:til?Math.min(1,til.configs.length-1):0,red:0,open:{}};
+    TF={arr:isoD(new Date()),dep:'',n:3,voy:2,ani:0,max,cfg:til?Math.min(1,til.configs.length-1):0,open:{}};
     box.innerHTML=`<div class="carte"><div class="t" style="background:#333"><span>Simulateur de tarifs</span></div>
      <div class="c tfc">
       <label for="tfD">Arrivée</label><input type="date" id="tfD">
       <label for="tfF">Départ</label><input type="date" id="tfF">
       <label for="tfN">Nuits</label><input type="number" id="tfN" min="1" max="365" inputmode="numeric">
       <label for="tfV">Voyageurs</label><input type="number" id="tfV" min="1" max="${max}" inputmode="numeric">
+      <label for="tfA">Animal</label><input type="number" id="tfA" min="0" max="10" inputmode="numeric">
       ${til?`<label class="tl" for="tfC">Chambres (${esc(court(til.nom))})</label><select class="tl" id="tfC">${til.configs.map((x,i)=>`<option value="${i}">${esc(x.nom)}</option>`).join('')}</select>`:''}
-      <label for="tfR">Réduction</label><select id="tfR">${[0,5,10,15,20].map(p=>`<option value="${p/100}">${p?'-'+p+' %':'Aucune'}</option>`).join('')}</select>
      </div></div><div id="tfRes"></div>`;
-    $('#tfD').value=TF.arr;$('#tfN').value=TF.n;$('#tfV').value=TF.voy;$('#tfR').value=TF.red;if($('#tfC'))$('#tfC').value=TF.cfg;
+    $('#tfD').value=TF.arr;$('#tfN').value=TF.n;$('#tfV').value=TF.voy;$('#tfA').value=TF.ani;if($('#tfC'))$('#tfC').value=TF.cfg;
     box.querySelectorAll('input,select').forEach(e=>{e.oninput=()=>{lireTF();calcTF();};});
     lireTF();
   }
@@ -274,7 +274,7 @@ function lireTF(){
     TF.n=Math.max(1,Math.min(365,+$('#tfN').value||1));
   }
   TF.voy=Math.max(1,+$('#tfV').value||1);
-  TF.red=+$('#tfR').value||0;
+  TF.ani=Math.max(0,+$('#tfA').value||0);
   if($('#tfC'))TF.cfg=+$('#tfC').value||0;
 }
 function prixTF(t,m){
@@ -282,6 +282,8 @@ function prixTF(t,m){
   if(!c.length)return t.mois[m].p;
   return (t.saisons[t.mois[m].s]||0)+(t.supplVoy||0)*Math.max(0,TF.voy-1)+(t.supplCh||0)*(c[TF.cfg]?c[TF.cfg].ch:0);
 }
+/* Forfait animaux : une fois par séjour dès 1 animal */
+const animTF=()=>TF.ani>0?(D.animal||0):0;
 function sejourTF(t){
   const d0=new Date(TF.arr+'T00:00'),G=[];let brut=0;
   for(let i=0;i<TF.n;i++){
@@ -289,28 +291,28 @@ function sejourTF(t){
     let g=G[G.length-1];if(!g||g.m!==m){g={m,s:t.mois[m].s,p,n:0};G.push(g);}
     g.n++;brut+=p;
   }
-  const red=brut*TF.red,men=t.mois[d0.getMonth()].m;
-  return {G,brut,red,men,tot:brut-red+men};
+  const men=t.mois[d0.getMonth()].m,ani=animTF();
+  return {G,brut,men,ani,tot:brut+men+ani};
 }
 function calcTF(){
   const L=D.tarifs.map((t,i)=>({t,i})).filter(x=>!x.t.cap||x.t.cap>=TF.voy);
   document.querySelectorAll('.tl').forEach(e=>e.hidden=!L.some(x=>x.t.configs&&x.t.configs.length));
   const d0=new Date(TF.arr+'T00:00'),dep=new Date(d0);dep.setDate(d0.getDate()+TF.n);
-  const h=`<div class="tfh">Du <b>${fmtL(TF.arr)}</b> au <b>${fmtL(isoD(dep))}</b> · ${TF.n} nuit${TF.n>1?'s':''} · ${TF.voy} voyageur${TF.voy>1?'s':''}${TF.red?' · réduction -'+Math.round(TF.red*100)+' %':''}</div>`;
+  const h=`<div class="tfh">Du <b>${fmtL(TF.arr)}</b> au <b>${fmtL(isoD(dep))}</b> · ${TF.n} nuit${TF.n>1?'s':''} · ${TF.voy} voyageur${TF.voy>1?'s':''}${TF.ani?' · '+TF.ani+' '+(TF.ani>1?'animaux':'animal'):''}</div>`;
   if(!L.length){$('#tfRes').innerHTML=h+`<p class="vide">Aucun logement pour ${TF.voy} voyageurs (maximum ${TF.max}).</p>`;return;}
   $('#tfRes').innerHTML=h+L.map(({t,i})=>{
     const ap=coul(t),r=sejourTF(t);
     return `<div class="carte">
-     <div class="t" style="background:${ap.fonce}"><span>${esc(court(t.nom))}${t.cap?' · '+t.cap+' pers. max':''}</span><span class="tot">${eur(r.tot)}</span></div>
+     <div class="t" style="background:${ap.fonce}"><span>${esc(court(t.nom))}</span><span class="tot">${eur(r.tot)}</span></div>
      <div class="tfd" style="background:${ap.tresclair}"><table class="tr"><tbody>
       ${r.G.map(g=>`<tr><td>${MOIS[g.m]} <span style="background:${SC[g.s]||'#fff'};padding:0 4px">${esc(g.s)}</span></td><td>${g.n} × ${eur(g.p)}</td><td>${eur(g.p*g.n)}</td></tr>`).join('')}
-      ${TF.red?`<tr><td>Réduction -${Math.round(TF.red*100)} %</td><td></td><td>-${eur(r.red)}</td></tr>`:''}
       <tr><td>Ménage</td><td></td><td>${eur(r.men)}</td></tr>
+      ${r.ani?`<tr><td>Forfait animal</td><td></td><td>${eur(r.ani)}</td></tr>`:''}
       <tr class="tot"><td>Total</td><td></td><td>${eur(r.tot)}</td></tr>
      </tbody></table></div>
      <details class="an" data-i="${i}" ${TF.open[i]?'open':''}><summary>Tarifs de l'année</summary>
       <table class="tr"><thead><tr><th>Mois</th><th>Saison</th><th>Prix / nuit</th><th>Ménage</th><th>${TF.n} nuit${TF.n>1?'s':''}</th></tr></thead><tbody>
-      ${t.mois.map((x,m)=>{const p=prixTF(t,m);return `<tr><td>${MOIS[m]}</td><td class="sa" style="background:${SC[x.s]||'#fff'}">${esc(x.s)}</td><td>${eur(p)}</td><td>${eur(x.m)}</td><td class="b">${eur(p*TF.n*(1-TF.red)+x.m)}</td></tr>`;}).join('')}
+      ${t.mois.map((x,m)=>{const p=prixTF(t,m);return `<tr><td>${MOIS[m]}</td><td class="sa" style="background:${SC[x.s]||'#fff'}">${esc(x.s)}</td><td>${eur(p)}</td><td>${eur(x.m)}</td><td class="b">${eur(p*TF.n+x.m+animTF())}</td></tr>`;}).join('')}
       </tbody></table></details>
     </div>`;}).join('');
   document.querySelectorAll('details.an').forEach(d=>d.ontoggle=()=>{TF.open[d.dataset.i]=d.open;});
