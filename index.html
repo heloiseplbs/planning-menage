@@ -26,6 +26,8 @@ table.pl th{background:#000;color:#fff;font-weight:700;padding:6px 8px}
 table.pl td{height:22px;border-bottom:1px solid #fff;background:#fff}
 table.pl td.bande,table.pl th.bande{width:6px;min-width:6px;max-width:6px;padding:0}
 table.pl td.d{font-weight:700}
+table.pl th.v,table.pl td.v{text-align:center}
+table.pl td.v{font-weight:700}
 table.pl td.helo{color:#9A9FE6}
 table.pl td.note{font-size:.92em;color:#444;min-width:120px}
 table.pl .fig{position:sticky;z-index:2}
@@ -59,6 +61,7 @@ table.cl{border-collapse:separate;border-spacing:0;font-size:12px}
 /* ---- Tarifs ---- */
 .tfc label{font-size:14px;color:#666;align-self:center}
 .tfc>input,.tfc>select{font:inherit;color:#222;padding:4px 6px;border:1px solid #ccc;border-radius:4px;max-width:220px}
+.tfc>input[readonly]{background:#eee;color:#555}
 .tfh{max-width:700px;margin:2px 0 10px;font-size:14px;color:#444}
 .carte .t .tot{font-size:18px}
 .tfd{padding:4px 12px 8px}
@@ -102,7 +105,7 @@ details.an summary{cursor:pointer;color:#0070C0;font-size:13px;padding:6px 0}
       <div class="leg" id="leg"></div>
       <table class="pl" id="tabPl">
         <thead><tr>
-          <th class="bande"></th><th>Plateforme</th><th>Voy.</th>
+          <th class="bande"></th><th>Plateforme</th><th class="v">Voy.</th>
           <th>En charge</th><th>Ménage</th><th>Chambres</th><th>Notes</th>
         </tr></thead>
         <tbody id="liste"></tbody>
@@ -160,7 +163,7 @@ function planning(){
     return `<tr>
       <td class="bande" style="background:${ap.fonce}" title="${esc(ap.nom)}"></td>
       <td>${esc(m.p)}</td>
-      <td ${c}>${esc(m.voyageurs)}</td>
+      <td class="v" ${c}>${esc(m.voyageurs)}</td>
       <td${helo}>${esc(m.qui)}</td>
       <td class="d" ${c}>${fmtD(m.date)}</td>
       <td ${m.chambres?c:''}>${esc(m.chambres)}</td>
@@ -241,24 +244,37 @@ function tarifs(){
   if(!D.tarifs||!D.tarifs.length){box.innerHTML='<p class="vide">Les tarifs ne sont pas encore dans data.json.</p>';return;}
   if(!TF){
     const til=D.tarifs.find(t=>t.configs&&t.configs.length),max=Math.max(...D.tarifs.map(t=>t.cap||1));
-    TF={arr:isoD(new Date()),n:3,voy:2,cfg:til?Math.min(1,til.configs.length-1):0,red:0,open:{}};
+    TF={arr:isoD(new Date()),dep:'',n:3,voy:2,max,cfg:til?Math.min(1,til.configs.length-1):0,red:0,open:{}};
     box.innerHTML=`<div class="carte"><div class="t" style="background:#333"><span>Simulateur de tarifs</span></div>
      <div class="c tfc">
       <label for="tfD">Arrivée</label><input type="date" id="tfD">
-      <label for="tfN">Nuits</label><input type="number" id="tfN" min="1" max="60" inputmode="numeric">
-      <label for="tfV">Voyageurs</label><select id="tfV">${Array.from({length:max},(_,i)=>`<option>${i+1}</option>`).join('')}</select>
+      <label for="tfF">Départ</label><input type="date" id="tfF">
+      <label for="tfN">Nuits</label><input type="number" id="tfN" min="1" max="365" inputmode="numeric">
+      <label for="tfV">Voyageurs</label><input type="number" id="tfV" min="1" max="${max}" inputmode="numeric">
       ${til?`<label class="tl" for="tfC">Chambres (${esc(court(til.nom))})</label><select class="tl" id="tfC">${til.configs.map((x,i)=>`<option value="${i}">${esc(x.nom)}</option>`).join('')}</select>`:''}
       <label for="tfR">Réduction</label><select id="tfR">${[0,5,10,15,20].map(p=>`<option value="${p/100}">${p?'-'+p+' %':'Aucune'}</option>`).join('')}</select>
      </div></div><div id="tfRes"></div>`;
     $('#tfD').value=TF.arr;$('#tfN').value=TF.n;$('#tfV').value=TF.voy;$('#tfR').value=TF.red;if($('#tfC'))$('#tfC').value=TF.cfg;
     box.querySelectorAll('input,select').forEach(e=>{e.oninput=()=>{lireTF();calcTF();};});
+    lireTF();
   }
   calcTF();
 }
 function lireTF(){
   TF.arr=$('#tfD').value||isoD(new Date());
-  TF.n=Math.max(1,Math.min(60,+$('#tfN').value||1));
-  TF.voy=+$('#tfV').value||1;TF.red=+$('#tfR').value||0;
+  $('#tfF').min=TF.arr;
+  TF.dep=$('#tfF').value;
+  if(TF.dep&&TF.dep>TF.arr){
+    // Arrivée + départ renseignés : nuits calculées
+    TF.n=Math.round((new Date(TF.dep+'T00:00')-new Date(TF.arr+'T00:00'))/864e5);
+    $('#tfN').value=TF.n;$('#tfN').readOnly=true;
+  }else{
+    // Pas de départ : nuits en saisie libre
+    $('#tfN').readOnly=false;
+    TF.n=Math.max(1,Math.min(365,+$('#tfN').value||1));
+  }
+  TF.voy=Math.max(1,+$('#tfV').value||1);
+  TF.red=+$('#tfR').value||0;
   if($('#tfC'))TF.cfg=+$('#tfC').value||0;
 }
 function prixTF(t,m){
@@ -281,7 +297,7 @@ function calcTF(){
   document.querySelectorAll('.tl').forEach(e=>e.hidden=!L.some(x=>x.t.configs&&x.t.configs.length));
   const d0=new Date(TF.arr+'T00:00'),dep=new Date(d0);dep.setDate(d0.getDate()+TF.n);
   const h=`<div class="tfh">Du <b>${fmtL(TF.arr)}</b> au <b>${fmtL(isoD(dep))}</b> · ${TF.n} nuit${TF.n>1?'s':''} · ${TF.voy} voyageur${TF.voy>1?'s':''}${TF.red?' · réduction -'+Math.round(TF.red*100)+' %':''}</div>`;
-  if(!L.length){$('#tfRes').innerHTML=h+`<p class="vide">Aucun logement pour ${TF.voy} voyageurs.</p>`;return;}
+  if(!L.length){$('#tfRes').innerHTML=h+`<p class="vide">Aucun logement pour ${TF.voy} voyageurs (maximum ${TF.max}).</p>`;return;}
   $('#tfRes').innerHTML=h+L.map(({t,i})=>{
     const ap=coul(t),r=sejourTF(t);
     return `<div class="carte">
