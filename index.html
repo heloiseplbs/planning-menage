@@ -43,18 +43,22 @@ label{font-size:14px;color:#555}
 .c>:nth-child(odd){color:#666}
 
 /* ---- Calendrier ---- */
-table.cl{border-collapse:separate;border-spacing:0;font-size:12px}
-.cl th,.cl td{border-left:1px solid #e0e0e0;min-width:36px;height:30px;padding:0;text-align:center;white-space:nowrap;position:relative}
+table.cl{border-collapse:separate;border-spacing:0;font-size:12px;table-layout:fixed}
+.cl col.m{width:13px}
+.cl col.a{width:110px}
+.cl th,.cl td{height:30px;padding:0;text-align:center;white-space:nowrap;position:relative;overflow:visible}
+.cl td{border-bottom:1px solid #E0E0E0}
 .cl th{font-weight:normal;color:#555;padding:2px 0;border-bottom:1px solid #ddd;background:#fff}
 .cl th b{color:#222;font-size:13px}
+.cl .jr{border-left:1px solid #A6A6A6}
+.cl .lun{border-left:1px solid #000}
 .mois{font-weight:600;color:#222;text-transform:capitalize}
-.cl th.app,.cl td.app{position:sticky;left:0;z-index:5;min-width:110px;max-width:110px;color:#fff;font-weight:600;text-align:left;padding:0 6px;white-space:normal;border-left:none;border-bottom:2px solid #fff;box-shadow:2px 0 3px rgba(0,0,0,.15)}
+.cl th.app,.cl td.app{position:sticky;left:0;z-index:5;color:#fff;font-weight:600;text-align:left;padding:0 6px;white-space:normal;border-bottom:2px solid #fff;box-shadow:2px 0 3px rgba(0,0,0,.15)}
 .cl th.app{background:#fff;box-shadow:none}
-.cl tr.sec td{height:22px;border-left:none;background:#fff;text-align:left;font-weight:700;color:#333;font-size:13px}
-.cl tr.sec td.sect{position:sticky;left:0;z-index:5;padding:6px 6px 2px}
-.cl tr.sep td{height:6px;border-left:none;background:#fff}
+.cl tr.sec td{height:22px;border:none;background:#fff;text-align:left;font-weight:700;color:#333;font-size:13px}
+.cl tr.sec td.sect{position:sticky;left:0;z-index:5;padding:6px 6px 2px;white-space:nowrap}
+.cl tr.sep td{height:8px;border:none;background:#fff}
 .we{background:#f3f3f3}
-.lun{border-left:2px solid #808080 !important}
 .deb{box-shadow:inset 2px 0 0 #fff}
 .lb{position:absolute;left:3px;top:8px;z-index:2;font-weight:600;color:#000;pointer-events:none}
 
@@ -80,9 +84,11 @@ details.an summary{cursor:pointer;color:#0070C0;font-size:13px;padding:6px 0}
   table.pl{font-size:12px}
   table.pl th,table.pl td{padding:3px 5px}
   .titre{font-size:13px}
-  .cl th,.cl td{min-width:26px;height:26px}
+  .cl col.m{width:10px}
+  .cl col.a{width:64px}
+  .cl th,.cl td{height:26px}
   .cl,.cl th b{font-size:11px}
-  .cl th.app,.cl td.app{min-width:64px;max-width:64px;font-size:11px;padding:0 4px}
+  .cl th.app,.cl td.app{font-size:11px;padding:0 4px}
   .lb{top:6px;font-size:10.5px}
   .tr th,.tr td{padding:3px 5px;font-size:12px}
 }
@@ -202,31 +208,65 @@ function detail(){
     ${m.notes?`<span>Notes</span><span>${esc(m.notes)}</span>`:''}
    </div></div>`}).join(''):'<p class="vide">Aucun ménage à venir.</p>';
 }
+
+/* ---- Calendrier ----
+   Bloc du haut : 3 cases par jour (matin / midi-après-midi / soir).
+   Séjour du soir de l'arrivée au matin du départ ; ménage le midi.
+   Blocs du dessous : 1 case par jour (Ménages, Plateformes). */
 function calendrier(){
-  const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-1);
-  const J=[];for(let i=0;i<60;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);J.push(d);}
-  let h='<table class="cl"><thead><tr><th class="app"></th>';
+  const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7)); // lundi le plus récent
+  const J=[];for(let i=0;i<63;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);J.push(d);}
+  const N=J.length*3;
+  const bord=w=>w==1?'lun':'jr';
+  const we=w=>w==0||w==6;
+  let h='<table class="cl"><colgroup><col class="a">'+'<col class="m">'.repeat(N)+'</colgroup><thead><tr><th class="app"></th>';
   J.forEach((d,i)=>{const w=d.getDay();
-    h+=`<th class="${w==0||w==6?'we':''}${w==1?' lun':''}">${(i==0||d.getDate()==1)?'<div class="mois">'+d.toLocaleDateString('fr-FR',{month:'short'})+'</div>':''}${d.toLocaleDateString('fr-FR',{weekday:'short'})}<br><b>${d.getDate()}</b></th>`;});
+    h+=`<th colspan="3" class="${bord(w)}${we(w)?' we':''}">${(i==0||d.getDate()==1)?'<div class="mois">'+d.toLocaleDateString('fr-FR',{month:'short'})+'</div>':''}${d.toLocaleDateString('fr-FR',{weekday:'short'})}<br><b>${d.getDate()}</b></th>`;});
   h+='</tr></thead><tbody>';
-  const bloc=(titre,cellule)=>{
-    if(titre)h+=`<tr class="sec"><td class="sect">${titre}</td><td colspan="${J.length}"></td></tr>`;
+  const titre=t=>{h+=`<tr class="sec"><td class="sect">${t}</td><td colspan="${N}"></td></tr>`;};
+  const sep=()=>{h+=`<tr class="sep"><td colspan="${N+1}"></td></tr>`;};
+  const ligne=(ap,cases)=>{h+=`<tr><td class="app" style="background:${ap.fonce}">${esc(court(ap.nom))}</td>${cases}</tr>`;};
+
+  // 1. Ménages + Plateformes : 3 cases par jour
+  titre('Ménages + Plateformes');
+  D.apparts.forEach((ap,a)=>{
+    let c='';
+    J.forEach((d,i)=>{
+      const k=isoD(d),w=d.getDay();
+      for(let m=1;m<=3;m++){
+        let bg='',lb='';
+        const M=m===2?D.menages.filter(x=>x.a===a&&x.date===k):[];
+        if(M.length){bg=ap.fonce;lb=M.map(x=>x.qui).join(' / ');}
+        else{
+          const s=D.sejours.find(s=>s.a===a&&(s.du<k||(s.du===k&&m===3))&&(s.au>k||(s.au===k&&m===1)));
+          if(s){bg=ap.clair;if((s.du===k&&m===3)||(i===0&&m===1))lb=s.p;}
+        }
+        const cls=(m===1?bord(w)+' ':'')+(!bg&&we(w)?'we':'');
+        c+=`<td class="${cls}" style="${bg?'background:'+bg:''}">${lb?`<div class="lb">${esc(lb)}</div>`:''}</td>`;
+      }
+    });
+    ligne(ap,c);
+  });
+  sep();
+
+  // 2 et 3. Ménages puis Plateformes : 1 case par jour
+  const blocJour=(t,cellule)=>{
+    titre(t);
     D.apparts.forEach((ap,a)=>{
-      h+=`<tr><td class="app" style="background:${ap.fonce}">${esc(court(ap.nom))}</td>`;
+      let c='';
       J.forEach((d,i)=>{
-        const k=isoD(d),w=d.getDay(),c=cellule(a,k,i);
-        const cls=(w==1?'lun ':'')+(!c&&(w==0||w==6)?'we ':'')+(c&&c.deb?'deb':'');
-        h+=`<td class="${cls}" style="${c?'background:'+ap.clair:''}">${c&&c.lb?`<div class="lb">${esc(c.lb)}</div>`:''}</td>`;
+        const k=isoD(d),w=d.getDay(),x=cellule(a,k,i);
+        c+=`<td colspan="3" class="${bord(w)} ${!x&&we(w)?'we':''} ${x&&x.deb?'deb':''}" style="${x?'background:'+ap.clair:''}">${x&&x.lb?`<div class="lb">${esc(x.lb)}</div>`:''}</td>`;
       });
-      h+='</tr>';
+      ligne(ap,c);
     });
   };
-  bloc('Ménages',(a,k)=>{
+  blocJour('Ménages',(a,k)=>{
     const M=D.menages.filter(m=>m.a===a&&m.date===k);
     return M.length?{lb:M.map(m=>m.qui).join(' / '),deb:true}:null;
   });
-  h+=`<tr class="sep"><td colspan="${J.length+1}"></td></tr>`;
-  bloc('Plateformes',(a,k,i)=>{
+  sep();
+  blocJour('Plateformes',(a,k,i)=>{
     const s=D.sejours.find(s=>s.a===a&&s.du<=k&&k<s.au);
     return s?{lb:(s.du===k||i===0)?s.p:'',deb:s.du===k}:null;
   });
@@ -265,11 +305,9 @@ function lireTF(){
   $('#tfF').min=TF.arr;
   TF.dep=$('#tfF').value;
   if(TF.dep&&TF.dep>TF.arr){
-    // Arrivée + départ renseignés : nuits calculées
     TF.n=Math.round((new Date(TF.dep+'T00:00')-new Date(TF.arr+'T00:00'))/864e5);
     $('#tfN').value=TF.n;$('#tfN').readOnly=true;
   }else{
-    // Pas de départ : nuits en saisie libre
     $('#tfN').readOnly=false;
     TF.n=Math.max(1,Math.min(365,+$('#tfN').value||1));
   }
