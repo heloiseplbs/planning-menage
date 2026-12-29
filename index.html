@@ -42,25 +42,23 @@ label{font-size:14px;color:#555}
 .carte .c{padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
 .c>:nth-child(odd){color:#666}
 
-/* ---- Calendrier ---- */
+/* ---- Calendrier (largeurs fixées en JS : toutes les journées identiques) ---- */
 table.cl{border-collapse:separate;border-spacing:0;font-size:12px;table-layout:fixed}
-.cl col.m{width:13px}
-.cl col.a{width:110px}
-.cl th,.cl td{height:30px;padding:0;text-align:center;white-space:nowrap;position:relative;overflow:visible}
+.cl th,.cl td{height:28px;padding:0;text-align:center;white-space:nowrap;position:relative;overflow:visible}
 .cl td{border-bottom:1px solid #E0E0E0}
-.cl th{font-weight:normal;color:#555;padding:2px 0;border-bottom:1px solid #ddd;background:#fff}
+.cl th{font-weight:normal;color:#555;padding:2px 0;border-bottom:1px solid #ddd;background:#fff;overflow:hidden}
 .cl th b{color:#222;font-size:13px}
 .cl .jr{border-left:1px solid #A6A6A6}
 .cl .lun{border-left:1px solid #000}
 .mois{font-weight:600;color:#222;text-transform:capitalize}
-.cl th.app,.cl td.app{position:sticky;left:0;z-index:5;color:#fff;font-weight:600;text-align:left;padding:0 6px;white-space:normal;border-bottom:2px solid #fff;box-shadow:2px 0 3px rgba(0,0,0,.15)}
+.cl th.app,.cl td.app{position:sticky;left:0;z-index:5;color:#fff;font-weight:600;text-align:left;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:2px solid #fff;box-shadow:2px 0 3px rgba(0,0,0,.15)}
 .cl th.app{background:#fff;box-shadow:none}
 .cl tr.sec td{height:22px;border:none;background:#fff;text-align:left;font-weight:700;color:#333;font-size:13px}
-.cl tr.sec td.sect{position:sticky;left:0;z-index:5;padding:6px 6px 2px;white-space:nowrap}
+.cl tr.sec td.sect{position:sticky;left:0;z-index:5;padding:6px 5px 2px;overflow:visible}
 .cl tr.sep td{height:8px;border:none;background:#fff}
 .we{background:#f3f3f3}
 .deb{box-shadow:inset 2px 0 0 #fff}
-.lb{position:absolute;left:3px;top:8px;z-index:2;font-weight:600;color:#000;pointer-events:none}
+.lb{position:absolute;left:3px;top:7px;z-index:2;font-weight:600;color:#000;pointer-events:none}
 
 /* ---- Tarifs ---- */
 .tfc label{font-size:14px;color:#666;align-self:center}
@@ -84,12 +82,12 @@ details.an summary{cursor:pointer;color:#0070C0;font-size:13px;padding:6px 0}
   table.pl{font-size:12px}
   table.pl th,table.pl td{padding:3px 5px}
   .titre{font-size:13px}
-  .cl col.m{width:10px}
-  .cl col.a{width:64px}
-  .cl th,.cl td{height:26px}
+  .cl th,.cl td{height:24px}
   .cl,.cl th b{font-size:11px}
-  .cl th.app,.cl td.app{font-size:11px;padding:0 4px}
-  .lb{top:6px;font-size:10.5px}
+  .cl th{font-size:10px}
+  .cl th.app,.cl td.app{font-size:10.5px;padding:0 3px}
+  .cl tr.sec td{font-size:12px}
+  .lb{top:5px;font-size:10px}
   .tr th,.tr td{padding:3px 5px;font-size:12px}
 }
 </style></head>
@@ -210,46 +208,43 @@ function detail(){
 }
 
 /* ---- Calendrier ----
-   Bloc du haut : 3 cases par jour (matin / midi-après-midi / soir).
+   Bloc du haut (couleurs seules) : 3 cases par jour (matin / midi-après-midi / soir).
    Séjour du soir de l'arrivée au matin du départ ; ménage le midi.
-   Blocs du dessous : 1 case par jour (Ménages, Plateformes). */
+   Blocs du dessous : 1 case par jour avec les noms (Ménages, Plateformes). */
 function calendrier(){
   const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7)); // lundi le plus récent
   const J=[];for(let i=0;i<63;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);J.push(d);}
   const N=J.length*3;
+  const CW=mobile()?11:14, AW=mobile()?72:110;          // largeur d'une case, de la 1ère colonne
   const bord=w=>w==1?'lun':'jr';
   const we=w=>w==0||w==6;
-  let h='<table class="cl"><colgroup><col class="a">'+'<col class="m">'.repeat(N)+'</colgroup><thead><tr><th class="app"></th>';
+  let h=`<table class="cl" style="width:${AW+N*CW}px"><colgroup><col style="width:${AW}px">`+`<col style="width:${CW}px">`.repeat(N)+'</colgroup><thead><tr><th class="app"></th>';
   J.forEach((d,i)=>{const w=d.getDay();
     h+=`<th colspan="3" class="${bord(w)}${we(w)?' we':''}">${(i==0||d.getDate()==1)?'<div class="mois">'+d.toLocaleDateString('fr-FR',{month:'short'})+'</div>':''}${d.toLocaleDateString('fr-FR',{weekday:'short'})}<br><b>${d.getDate()}</b></th>`;});
   h+='</tr></thead><tbody>';
   const titre=t=>{h+=`<tr class="sec"><td class="sect">${t}</td><td colspan="${N}"></td></tr>`;};
   const sep=()=>{h+=`<tr class="sep"><td colspan="${N+1}"></td></tr>`;};
-  const ligne=(ap,cases)=>{h+=`<tr><td class="app" style="background:${ap.fonce}">${esc(court(ap.nom))}</td>${cases}</tr>`;};
+  const ligne=(ap,cases)=>{h+=`<tr><td class="app" style="background:${ap.fonce}" title="${esc(ap.nom)}">${esc(court(ap.nom))}</td>${cases}</tr>`;};
 
-  // 1. Ménages + Plateformes : 3 cases par jour
+  // 1. Ménages + Plateformes : couleurs seules, 3 cases par jour
   titre('Ménages + Plateformes');
   D.apparts.forEach((ap,a)=>{
     let c='';
-    J.forEach((d,i)=>{
+    J.forEach(d=>{
       const k=isoD(d),w=d.getDay();
       for(let m=1;m<=3;m++){
-        let bg='',lb='';
-        const M=m===2?D.menages.filter(x=>x.a===a&&x.date===k):[];
-        if(M.length){bg=ap.fonce;lb=M.map(x=>x.qui).join(' / ');}
-        else{
-          const s=D.sejours.find(s=>s.a===a&&(s.du<k||(s.du===k&&m===3))&&(s.au>k||(s.au===k&&m===1)));
-          if(s){bg=ap.clair;if((s.du===k&&m===3)||(i===0&&m===1))lb=s.p;}
-        }
+        let bg='';
+        if(m===2&&D.menages.some(x=>x.a===a&&x.date===k))bg=ap.fonce;
+        else if(D.sejours.some(s=>s.a===a&&(s.du<k||(s.du===k&&m===3))&&(s.au>k||(s.au===k&&m===1))))bg=ap.clair;
         const cls=(m===1?bord(w)+' ':'')+(!bg&&we(w)?'we':'');
-        c+=`<td class="${cls}" style="${bg?'background:'+bg:''}">${lb?`<div class="lb">${esc(lb)}</div>`:''}</td>`;
+        c+=`<td class="${cls}" style="${bg?'background:'+bg:''}"></td>`;
       }
     });
     ligne(ap,c);
   });
   sep();
 
-  // 2 et 3. Ménages puis Plateformes : 1 case par jour
+  // 2 et 3. Ménages puis Plateformes : 1 case par jour, avec les noms
   const blocJour=(t,cellule)=>{
     titre(t);
     D.apparts.forEach((ap,a)=>{
