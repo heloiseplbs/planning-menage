@@ -58,7 +58,7 @@ table.cl{border-collapse:separate;border-spacing:0;font-size:12px;table-layout:f
 .cl tr.sep td{height:8px;border:none;background:#fff}
 .we{background:#f3f3f3}
 .deb{box-shadow:inset 2px 0 0 #fff}
-.lb{position:absolute;left:3px;top:7px;z-index:2;font-weight:600;color:#000;pointer-events:none}
+.lb{position:absolute;left:2px;top:8px;z-index:2;font-weight:normal;font-size:11px;color:#000;pointer-events:none}
 
 /* ---- Tarifs ---- */
 .tfc label{font-size:14px;color:#666;align-self:center}
@@ -87,7 +87,7 @@ details.an summary{cursor:pointer;color:#0070C0;font-size:13px;padding:6px 0}
   .cl th{font-size:10px}
   .cl th.app,.cl td.app{font-size:10.5px;padding:0 3px}
   .cl tr.sec td{font-size:12px}
-  .lb{top:5px;font-size:10px}
+  .lb{top:6px;left:2px;font-size:9.5px}
   .tr th,.tr td{padding:3px 5px;font-size:12px}
 }
 </style></head>
@@ -208,9 +208,9 @@ function detail(){
 }
 
 /* ---- Calendrier ----
-   Bloc du haut (couleurs seules) : 3 cases par jour (matin / midi-après-midi / soir).
+   Bloc du haut : 3 cases par jour (matin / midi-après-midi / soir).
    Séjour du soir de l'arrivée au matin du départ ; ménage le midi.
-   Blocs du dessous : 1 case par jour avec les noms (Ménages, Plateformes). */
+   Blocs du dessous : 1 case par jour (Ménages, Plateformes). */
 function calendrier(){
   const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7)); // lundi le plus récent
   const J=[];for(let i=0;i<63;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);J.push(d);}
@@ -225,33 +225,38 @@ function calendrier(){
   const titre=t=>{h+=`<tr class="sec"><td class="sect">${t}</td><td colspan="${N}"></td></tr>`;};
   const sep=()=>{h+=`<tr class="sep"><td colspan="${N+1}"></td></tr>`;};
   const ligne=(ap,cases)=>{h+=`<tr><td class="app" style="background:${ap.fonce}" title="${esc(ap.nom)}">${esc(court(ap.nom))}</td>${cases}</tr>`;};
+  const lab=t=>t?`<div class="lb">${esc(t)}</div>`:'';
 
-  // 1. Ménages + Plateformes : couleurs seules, 3 cases par jour
+  // 1. Ménages + Plateformes : 3 cases par jour
   titre('Ménages + Plateformes');
   D.apparts.forEach((ap,a)=>{
     let c='';
-    J.forEach(d=>{
+    J.forEach((d,i)=>{
       const k=isoD(d),w=d.getDay();
       for(let m=1;m<=3;m++){
-        let bg='';
-        if(m===2&&D.menages.some(x=>x.a===a&&x.date===k))bg=ap.fonce;
-        else if(D.sejours.some(s=>s.a===a&&(s.du<k||(s.du===k&&m===3))&&(s.au>k||(s.au===k&&m===1))))bg=ap.clair;
+        let bg='',lb='';
+        const M=m===2?D.menages.filter(x=>x.a===a&&x.date===k):[];
+        if(M.length){bg=ap.fonce;lb=M.map(x=>x.qui).join(' / ');}
+        else{
+          const s=D.sejours.find(s=>s.a===a&&(s.du<k||(s.du===k&&m===3))&&(s.au>k||(s.au===k&&m===1)));
+          if(s){bg=ap.clair;if((s.du===k&&m===3)||(i===0&&m===1))lb=s.p;}
+        }
         const cls=(m===1?bord(w)+' ':'')+(!bg&&we(w)?'we':'');
-        c+=`<td class="${cls}" style="${bg?'background:'+bg:''}"></td>`;
+        c+=`<td class="${cls}" style="${bg?'background:'+bg:''}">${lab(lb)}</td>`;
       }
     });
     ligne(ap,c);
   });
   sep();
 
-  // 2 et 3. Ménages puis Plateformes : 1 case par jour, avec les noms
+  // 2 et 3. Ménages puis Plateformes : 1 case par jour
   const blocJour=(t,cellule)=>{
     titre(t);
     D.apparts.forEach((ap,a)=>{
       let c='';
       J.forEach((d,i)=>{
         const k=isoD(d),w=d.getDay(),x=cellule(a,k,i);
-        c+=`<td colspan="3" class="${bord(w)} ${!x&&we(w)?'we':''} ${x&&x.deb?'deb':''}" style="${x?'background:'+ap.clair:''}">${x&&x.lb?`<div class="lb">${esc(x.lb)}</div>`:''}</td>`;
+        c+=`<td colspan="3" class="${bord(w)} ${!x&&we(w)?'we':''} ${x&&x.deb?'deb':''}" style="${x?'background:'+ap.clair:''}">${x?lab(x.lb):''}</td>`;
       });
       ligne(ap,c);
     });
